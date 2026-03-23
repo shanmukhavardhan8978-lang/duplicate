@@ -6,7 +6,7 @@ const QUICK_ACTIONS = [
   { id: 1, label: 'Buy Gold', icon: 'gold', isActive: true },
   { id: 2, label: 'Buy Silver', icon: 'silver', isActive: false },
   { id: 3, label: 'Calculator', icon: 'calc', isActive: false },
-  { id: 4, label: 'Delivery', icon: 'truck', isActive: false },
+  { id: 4, label: 'Delivery', icon: 'truck', isActive: true },
 ];
 
 const COLORS = {
@@ -18,7 +18,7 @@ const COLORS = {
   textMuted: '#6B7280',
 };
 
-export default function QuickActions() {
+export default function QuickActions({ onNavigate }: { onNavigate?: (screen: string) => void }) {
   const renderIcon = (action: any) => {
     const color = action.isActive ? COLORS.gold : COLORS.iconGrey;
     const size = 26;
@@ -37,7 +37,22 @@ export default function QuickActions() {
       <Text style={styles.sectionLabel}>QUICK ACTIONS</Text>
       <View style={styles.actionsRow}>
         {QUICK_ACTIONS.map((action) => (
-          <TouchableOpacity key={action.id} style={styles.actionItem} activeOpacity={0.7}>
+          <TouchableOpacity 
+            key={action.id} 
+            style={styles.actionItem} 
+            activeOpacity={0.7} 
+            onPress={() => {
+              if (action.id === 1 && onNavigate) {
+                onNavigate('BuyMetal_GOLD');
+              } else if (action.id === 2 && onNavigate) {
+                onNavigate('BuyMetal_SILVER');
+              } else if (action.id === 3 && onNavigate) {
+                onNavigate('WealthCalculator');
+              } else if (action.id === 4 && onNavigate) {
+                onNavigate('DeliveryOptions');
+              }
+            }}
+          >
             <View style={[
               styles.actionIconCircle, 
               action.isActive ? styles.circleActive : styles.circleInactive

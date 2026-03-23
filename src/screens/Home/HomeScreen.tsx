@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import {
   Menu,
+  User,
   Wallet,
   Bell,
   CircleMinus,
@@ -117,10 +118,15 @@ const ARTICLES = [
 
 
 // ─── Header ───────────────────────────────────────────────────────────────────
-const Header = () => (
+const Header = ({ onNavigate }: { onNavigate?: (screen: string) => void }) => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerIconBtn}>
-      <Menu size={20} color={COLORS.textPrimary} strokeWidth={2} />
+    <TouchableOpacity 
+      style={styles.headerIconBtn} 
+      onPress={() => onNavigate && onNavigate('Profile')}
+    >
+      <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#F0F0F0', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <User size={18} color={COLORS.textPrimary} strokeWidth={2} />
+      </View>
     </TouchableOpacity>
     <View style={styles.headerCenter}>
       <View style={styles.liveDot} />
@@ -149,8 +155,16 @@ const Greeting = () => (
 );
 
 // ─── Balance Card ─────────────────────────────────────────────────────────────
-const BalanceCard = () => {
+const BalanceCard = ({ onNavigate }: { onNavigate?: (screen: string, params?: any) => void }) => {
   const [activeTab, setActiveTab] = useState<'gold' | 'silver'>('gold');
+
+  const handleStartSaving = () => {
+    onNavigate?.(`BuyMetal_${activeTab.toUpperCase()}`, {
+      metalType: activeTab.toUpperCase(),
+      amount: 1000
+    });
+  };
+
   return (
     <View style={styles.balanceCard}>
       {/* Tabs */}
@@ -180,11 +194,15 @@ const BalanceCard = () => {
 
       {/* Buttons */}
       <View style={styles.balanceBtnRow}>
-        <TouchableOpacity style={styles.withdrawBtn}>
+        <TouchableOpacity style={styles.withdrawBtn} onPress={() => onNavigate && onNavigate('LiquidateAssets')}>
           <CircleMinus size={16} color={COLORS.gold} strokeWidth={2} />
           <Text style={styles.withdrawBtnText}>Withdraw</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.startSavingBtn}>
+        <TouchableOpacity 
+          style={styles.startSavingBtn}
+          onPress={handleStartSaving}
+          activeOpacity={0.8}
+        >
           <CirclePlus size={16} color={COLORS.white} strokeWidth={2} />
           <Text style={styles.startSavingBtnText}>Start Saving</Text>
         </TouchableOpacity>
@@ -194,9 +212,53 @@ const BalanceCard = () => {
 };
 
 // ─── Quick Save Slider ────────────────────────────────────────────────────────
-const QuickSave = () => {
+const QuickSave = ({ onNavigate }: { onNavigate?: (screen: string, params?: any) => void }) => {
   const [selectedChip, setSelectedChip] = useState(SELECTED_CHIP);
   const sliderAnim = useRef(new Animated.Value(0)).current;
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  const selectedAmount = parseInt(AMOUNT_CHIPS[selectedChip].replace(/[^0-9]/g, ''), 10);
+  const SLIDER_MAX = SCREEN_WIDTH - 32 - 48 - 12 - 50; // Approximated thumb track bounds width
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => !isNavigating,
+      onMoveShouldSetPanResponder: () => !isNavigating,
+      onPanResponderMove: (_, gestureState) => {
+        let newX = gestureState.dx;
+        if (newX < 0) newX = 0;
+        if (newX > SLIDER_MAX) newX = SLIDER_MAX;
+        sliderAnim.setValue(newX);
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dx > SLIDER_MAX * 0.9) {
+          // Success Swipe
+          Animated.timing(sliderAnim, {
+            toValue: SLIDER_MAX,
+            duration: 100,
+            useNativeDriver: true,
+          }).start(() => {
+            setIsNavigating(true);
+            onNavigate?.('BuyMetal_GOLD', {
+              metalType: 'GOLD',
+              amount: selectedAmount || 2000,
+            });
+            // Reset after delay
+            setTimeout(() => {
+              sliderAnim.setValue(0);
+              setIsNavigating(false);
+            }, 500);
+          });
+        } else {
+          // Snap back
+          Animated.spring(sliderAnim, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    })
+  ).current;
 
   return (
     <View style={styles.section}>
@@ -207,13 +269,16 @@ const QuickSave = () => {
 
         {/* Slider */}
         <View style={styles.sliderContainer}>
-          <View style={styles.sliderThumb}>
+          <Animated.View 
+            style={[styles.sliderThumb, { transform: [{ translateX: sliderAnim }] }]}
+            {...panResponder.panHandlers}
+          >
             <View style={styles.sliderThumbInner}>
               <Coins size={18} color={COLORS.white} strokeWidth={2} />
             </View>
-          </View>
+          </Animated.View>
           <View style={styles.sliderTextCenter}>
-            <Text style={styles.sliderText}>Slide to Invest ₹2,000</Text>
+            <Text style={styles.sliderText}>Slide to Invest ₹{selectedAmount.toLocaleString()}</Text>
           </View>
           <View style={styles.sliderEnd}>
             <Lock size={15} color={COLORS.textMuted} strokeWidth={2} />
@@ -249,24 +314,31 @@ const PlanIcon = ({ color, bg }: { color: string; bg: string }) => (
   </View>
 );
 
-const SavingPlans = () => (
+const SavingPlans = ({ onNavigate }: { onNavigate?: (screen: string) => void }) => (
   <View style={[styles.section, { paddingHorizontal: 16 }]}>
     <Text style={styles.savingPlansTitle}>
       <Text style={{ color: COLORS.gold }}>Gold </Text>
       <Text style={{ color: COLORS.textPrimary }}>Saving Plans</Text>
     </Text>
-    {SAVING_PLANS.map((plan, idx) => (
-      <TouchableOpacity key={plan.id} style={styles.planCard}>
-        <View style={[styles.planIconWrap, { backgroundColor: plan.iconBg }]}>
-          <CalendarIcon color={plan.iconColor} />
-        </View>
-        <View style={styles.planText}>
-          <Text style={styles.planTitle}>{plan.title}</Text>
-          <Text style={styles.planSubtitle}>{plan.subtitle}</Text>
-        </View>
-        <ChevronRight size={16} color={COLORS.textMuted} strokeWidth={2} />
-      </TouchableOpacity>
-    ))}
+    {SAVING_PLANS.map((plan, idx) => {
+      const targetScreen = plan.id === 1 ? 'DailySave' : plan.id === 2 ? 'WeeklySave' : 'MonthlySave';
+      return (
+        <TouchableOpacity 
+          key={plan.id} 
+          style={styles.planCard}
+          onPress={() => onNavigate && onNavigate(targetScreen)}
+        >
+          <View style={[styles.planIconWrap, { backgroundColor: plan.iconBg }]}>
+            <CalendarIcon color={plan.iconColor} />
+          </View>
+          <View style={styles.planText}>
+            <Text style={styles.planTitle}>{plan.title}</Text>
+            <Text style={styles.planSubtitle}>{plan.subtitle}</Text>
+          </View>
+          <ChevronRight size={16} color={COLORS.textMuted} strokeWidth={2} />
+        </TouchableOpacity>
+      );
+    })}
   </View>
 );
 
@@ -348,11 +420,11 @@ const Recommended = () => (
 
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
-export default function GoldSavingsScreen() {
+export default function GoldSavingsScreen({ onNavigate }: { onNavigate?: (screen: string) => void }) {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
-      <Header />
+      <Header onNavigate={onNavigate} />
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -360,15 +432,18 @@ export default function GoldSavingsScreen() {
       >
         <Greeting />
         <View style={styles.balanceSection}>
-          <BalanceCard />
+          <BalanceCard onNavigate={onNavigate} />
         </View>
-        <QuickSave />
-        <QuickActions />
-        <SavingPlans />
+
+        {/* Quick Save Section */}
+        <QuickSave onNavigate={onNavigate} />
+        <QuickActions onNavigate={onNavigate} />
+        <SavingPlans onNavigate={onNavigate} />
         <ReferralBanner />
         <Recommended />
+        <View style={{ height: 8 }} />
         <SupportSection />
-        <View style={{ height: 20 }} />
+        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -384,7 +459,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 20,
+    paddingBottom: 40,
   },
 
   // Header
@@ -429,9 +504,9 @@ const styles = StyleSheet.create({
 
   // Greeting
   greetingSection: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
   },
   greetingSmall: {
     fontSize: 14,
@@ -456,7 +531,7 @@ const styles = StyleSheet.create({
   // Balance Card
   balanceSection: {
     paddingHorizontal: 16,
-    marginBottom: 4,
+    marginBottom: 8,
   },
   balanceCard: {
     backgroundColor: COLORS.goldBgCard,
@@ -570,7 +645,7 @@ const styles = StyleSheet.create({
   // Section shared
   section: {
     paddingHorizontal: 16,
-    marginTop: 24,
+    marginTop: 32,
   },
   sectionLabel: {
     fontSize: 10,
@@ -777,10 +852,11 @@ const styles = StyleSheet.create({
   // Referral
   referralCard: {
     marginHorizontal: 16,
-    marginTop: 24,
+    marginTop: 32,
+    marginBottom: 8,
     backgroundColor: '#F5EEC8',
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 20,
+    padding: 20,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
@@ -832,11 +908,12 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     color: COLORS.textPrimary,
-    marginBottom: 12,
+    marginBottom: 16,
   },
   articlesScroll: {
     marginHorizontal: -16,
     paddingHorizontal: 16,
+    paddingBottom: 8,
   },
   articleCard: {
     width: SCREEN_WIDTH * 0.6,
@@ -896,8 +973,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 16,
+    padding: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     shadowColor: '#000',
@@ -905,7 +982,7 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
-    gap: 12,
+    gap: 14,
   },
   supportIconWrap: {
     width: 42,
@@ -942,14 +1019,14 @@ const styles = StyleSheet.create({
   // Partners
   partnersSection: {
     paddingHorizontal: 16,
-    marginTop: 24,
-    paddingBottom: 8,
+    marginTop: 32,
+    paddingBottom: 16,
   },
   partnersRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 24,
-    marginBottom: 12,
+    gap: 28,
+    marginBottom: 20,
     alignItems: 'center',
   },
   partnerItem: {

@@ -38,7 +38,7 @@ const COLORS = {
 
 const TIME_FILTERS = ['1D', '1W', '1M', '1Y', 'ALL'];
 
-export default function InvestScreen({ onBack }: { onBack?: () => void }) {
+export default function InvestScreen({ onBack, onNavigate }: { onBack?: () => void, onNavigate?: (screen: string, params?: any) => void }) {
   const [metal, setMetal] = useState<'GOLD' | 'SILVER'>('GOLD');
   const [activeFilter, setActiveFilter] = useState('1M');
   const [data, setData] = useState(API_DATA.GOLD);
@@ -49,6 +49,21 @@ export default function InvestScreen({ onBack }: { onBack?: () => void }) {
   };
 
   const isPositiveChange = data.change >= 0;
+
+  const handleBuy = () => {
+    // Parse the live price string (e.g. '7,420.50') to a number
+    const rawPrice = typeof data.price === 'string'
+      ? parseFloat(data.price.replace(/,/g, ''))
+      : data.price;
+    const ratePerGram = isNaN(rawPrice) ? undefined : rawPrice;
+
+    onNavigate?.(`BuyMetal_${metal}`, {
+      metalType: metal,
+      amount: 1000, // default amount
+      ratePerGram,
+      source: 'market',
+    });
+  };
 
   return (
     <View style={styles.container}>
@@ -198,7 +213,7 @@ export default function InvestScreen({ onBack }: { onBack?: () => void }) {
         <TouchableOpacity style={styles.btnSell}>
           <Text style={styles.btnSellText}>SELL</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.btnBuy}>
+        <TouchableOpacity style={styles.btnBuy} onPress={handleBuy} activeOpacity={0.85}>
           <Text style={styles.btnBuyText}>BUY {metal}</Text>
         </TouchableOpacity>
       </View>
