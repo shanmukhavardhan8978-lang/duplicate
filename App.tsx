@@ -8,6 +8,9 @@ import RewardsScreen from './src/screens/Rewards/RewardsScreen';
 import HistoryScreen from './src/screens/History/HistoryScreen';
 import WealthCalculatorScreen from './src/screens/Calculator/WealthCalculatorScreen';
 import ProfileScreen from './src/screens/Profile/ProfileScreen';
+import ChangePasswordScreen from './src/screens/Profile/ChangePasswordScreen';
+import UpdateProfileScreen from './src/screens/Profile/UpdateProfileScreen';
+import BankDetailsScreen from './src/screens/Profile/BankDetailsScreen';
 import BuyMetalScreen from './src/screens/Trade/BuyMetalScreen';
 import ReviewPurchaseScreen from './src/screens/Trade/ReviewPurchaseScreen';
 import PaymentScreen from './src/screens/Payment/PaymentScreen';
@@ -22,6 +25,23 @@ import ConfirmDeliveryScreen from './src/screens/Delivery/ConfirmDeliveryScreen'
 import DeliverySuccessScreen from './src/screens/Delivery/DeliverySuccessScreen';
 import TrackDeliveryScreen from './src/screens/Delivery/TrackDeliveryScreen';
 import BottomNav from './src/components/common/BottomNavbar';
+
+// === KYC Screens ===
+import KycEntryScreen from './src/screens/KYC/KycEntryScreen';
+import KycMethodScreen from './src/screens/KYC/KycMethodScreen';
+import DigiLockerConsentScreen from './src/screens/KYC/DigiLockerConsentScreen';
+import DigiLockerLoadingScreen from './src/screens/KYC/DigiLockerLoadingScreen';
+import DigiLockerSuccessScreen from './src/screens/KYC/DigiLockerSuccessScreen';
+import DigiLockerFailureScreen from './src/screens/KYC/DigiLockerFailureScreen';
+import MobileVerificationScreen from './src/screens/KYC/MobileVerificationScreen';
+import OtpVerificationScreen from './src/screens/KYC/OtpVerificationScreen';
+import PanVerificationScreen from './src/screens/KYC/PanVerificationScreen';
+import PanConfirmationScreen from './src/screens/KYC/PanConfirmationScreen';
+import PersonalDetailsScreen from './src/screens/KYC/PersonalDetailsScreen';
+import SelfieCaptureScreen from './src/screens/KYC/SelfieCaptureScreen';
+import BankVerificationScreen from './src/screens/KYC/BankVerificationScreen';
+import ReviewSubmitScreen from './src/screens/KYC/ReviewSubmitScreen';
+import KycSubmittedStatusScreen from './src/screens/KYC/KycSubmittedStatusScreen';
 
 // === Entry / Auth flow ===
 import IntroSwipeScreen from './src/screens/Onboarding/IntroSwipeScreen';
@@ -38,9 +58,16 @@ import { AuthUser } from './src/types/auth';
 // Screens that hide the bottom navbar
 const NO_NAVBAR_SCREENS = [
   'IntroSwipe', 'Onboarding', 'Login', 'CreateAccount', 'EmailVerificationPending',
-  'WealthCalculator', 'Profile', 'BuyMetal_GOLD', 'BuyMetal_SILVER',
+  'WealthCalculator', 'Profile', 'ChangePassword', 'UpdateProfile', 'BankDetails',
+  'BuyMetal_GOLD', 'BuyMetal_SILVER',
   'ReviewPurchase', 'Payment', 'PaymentSuccess',
   'LiquidateAssets', 'DailySave', 'WeeklySave', 'MonthlySave',
+  // KYC 
+  'KycEntry', 'KycMethod', 'DigiLockerConsent', 'DigiLockerLoading', 
+  'DigiLockerSuccess', 'DigiLockerFailure', 'MobileVerification', 
+  'OtpVerification', 'PanVerification', 'PanConfirmation', 
+  'PersonalDetails', 'SelfieCapture', 'BankVerification', 
+  'ReviewSubmit', 'KycSubmittedStatus',
   'DeliveryOptions', 'DeliveryAddress', 'ConfirmDelivery', 'DeliverySuccess', 'TrackDelivery',
 ];
 
@@ -156,10 +183,29 @@ export default function App() {
       {activeTab === 'Invest' && <InvestScreen onBack={() => navigate('Home')} onNavigate={navigate} />}
       {activeTab === 'Rewards' && <RewardsScreen onBack={() => navigate('Home')} />}
       {activeTab === 'WealthCalculator' && <WealthCalculatorScreen onBack={() => navigate('Home')} />}
-      {activeTab === 'Profile' && <ProfileScreen onBack={() => navigate('Home')} />}
+      {activeTab === 'Profile' && <ProfileScreen onBack={() => navigate('Home')} onNavigate={navigate} />}
+      {activeTab === 'ChangePassword' && <ChangePasswordScreen onBack={() => navigate('Profile')} />}
+      {activeTab === 'UpdateProfile' && <UpdateProfileScreen onBack={() => navigate('Profile')} />}
+      {activeTab === 'BankDetails' && <BankDetailsScreen onBack={() => navigate('Profile')} />}
       {activeTab === 'BuyMetal_GOLD' && <BuyMetalScreen onBack={() => navigate('Home')} onNavigate={navigate} mode="GOLD" route={{ params: routeParams }} />}
       {activeTab === 'BuyMetal_SILVER' && <BuyMetalScreen onBack={() => navigate('Home')} onNavigate={navigate} mode="SILVER" route={{ params: routeParams }} />}
       
+      {/* KYC Flow */}
+      {activeTab === 'KycEntry' && <KycEntryScreen onBack={() => navigate('Profile')} onNavigate={navigate} />}
+      {activeTab === 'KycMethod' && <KycMethodScreen onBack={() => navigate('KycEntry')} onNavigate={navigate} />}
+      {activeTab === 'DigiLockerConsent' && <DigiLockerConsentScreen onBack={() => navigate('KycMethod')} onNavigate={navigate} />}
+      {activeTab === 'DigiLockerLoading' && <DigiLockerLoadingScreen onBack={() => navigate('DigiLockerConsent')} onNavigate={navigate} />}
+      {activeTab === 'DigiLockerSuccess' && <DigiLockerSuccessScreen onNavigate={navigate} />}
+      {activeTab === 'DigiLockerFailure' && <DigiLockerFailureScreen onBack={() => navigate('DigiLockerLoading')} onNavigate={navigate} />}
+      {activeTab === 'MobileVerification' && <MobileVerificationScreen onBack={() => navigate('KycMethod')} onNavigate={navigate} />}
+      {activeTab === 'OtpVerification' && <OtpVerificationScreen onBack={() => navigate('MobileVerification')} onNavigate={navigate} route={{ params: routeParams }} />}
+      {activeTab === 'PanVerification' && <PanVerificationScreen onBack={() => navigate('OtpVerification')} onNavigate={navigate} />}
+      {activeTab === 'PanConfirmation' && <PanConfirmationScreen onBack={() => navigate('PanVerification')} onNavigate={navigate} route={{ params: routeParams }} />}
+      {activeTab === 'PersonalDetails' && <PersonalDetailsScreen onBack={() => navigate('PanConfirmation')} onNavigate={navigate} />}
+      {activeTab === 'SelfieCapture' && <SelfieCaptureScreen onBack={() => navigate('PersonalDetails')} onNavigate={navigate} />}
+      {activeTab === 'BankVerification' && <BankVerificationScreen onBack={() => navigate('SelfieCapture')} onNavigate={navigate} />}
+      {activeTab === 'ReviewSubmit' && <ReviewSubmitScreen onBack={() => navigate('BankVerification')} onNavigate={navigate} />}
+      {activeTab === 'KycSubmittedStatus' && <KycSubmittedStatusScreen onNavigate={navigate} />}
       {/* Checkout Flow */}
       {activeTab === 'ReviewPurchase' && <ReviewPurchaseScreen onBack={() => navigate('Home')} onNavigate={navigate} route={{ params: routeParams }} />}
       {activeTab === 'Payment' && <PaymentScreen onBack={() => navigate('ReviewPurchase', routeParams)} onNavigate={navigate} route={{ params: routeParams }} />}
@@ -183,7 +229,7 @@ export default function App() {
         <BottomNav
           activeTab={activeTab}
           onTabPress={(tab: string) => navigate(tab)}
-          theme={activeTab === 'History' ? 'light' : 'dark'}
+          theme={(activeTab === 'Invest' || activeTab === 'Rewards') ? 'dark' : 'light'}
         />
       )}
 

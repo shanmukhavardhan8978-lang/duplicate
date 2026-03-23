@@ -12,15 +12,17 @@ const THEMES = {
     inactiveText: '#6B7280',
     centerBtnBorder: '#000000',
     centerBtnIcon: '#111827',
+    shadowOpacity: 0.25,
   },
   light: {
-    bg: '#FFFFFF',
-    border: '#E5E7EB',
+    bg: '#FAFAF9',
+    border: '#EBEBEB',
     activeText: GOLD,
-    inactiveText: '#64748B',
-    centerBtnBorder: '#1F2937',
+    inactiveText: '#94A3B8',
+    centerBtnBorder: '#FAFAF9',
     centerBtnIcon: '#111827',
-  }
+    shadowOpacity: 0.05,
+  },
 };
 
 interface BottomNavProps {
@@ -34,7 +36,14 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabPress, theme = 'd
 
   return (
     <View style={styles.container}>
-      <View style={[styles.bottomNav, { backgroundColor: currentTheme.bg, borderTopColor: currentTheme.border }]}>
+      <View style={[
+        styles.bottomNav,
+        {
+          backgroundColor: currentTheme.bg,
+          borderTopColor: currentTheme.border,
+          shadowOpacity: currentTheme.shadowOpacity,
+        },
+      ]}>
         <NavTab icon={Home} label="Home" isActive={activeTab === 'Home'} onPress={() => onTabPress('Home')} themeColors={currentTheme} />
         <NavTab icon={TrendingUp} label="Market" isActive={activeTab === 'Invest'} onPress={() => onTabPress('Invest')} themeColors={currentTheme} />
         
