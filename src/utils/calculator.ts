@@ -1,6 +1,6 @@
 export const CALCULATOR_CONSTANTS = {
-  GOLD_EXPECTED_RETURN: 12, // 12% annual
-  SILVER_EXPECTED_RETURN: 8, // 8% annual
+  GOLD_EXPECTED_RETURN: 14, // 14% annual
+  SILVER_EXPECTED_RETURN: 14, // 14% annual
 };
 
 export const calculateLumpSumMaturity = (amount: number, months: number, annualRatePercent: number) => {

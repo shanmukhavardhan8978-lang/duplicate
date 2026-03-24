@@ -15,15 +15,7 @@ interface UserProfile {
   accountLevel: 'Gold Member' | 'Silver Member' | 'Standard';
 }
 
-export interface UserBankDetails {
-  bankName: string;
-  accountHolderName: string;
-  accountNumberMasked: string;
-  accountNumberRaw?: string;
-  ifscOrSwift: string;
-  accountType: string;
-  isActive: boolean;
-}
+import { UserBankDetails } from '../types/bank';
 
 // ─── Mock store ───────────────────────────────────────────────────────────────
 let _mockProfile: UserProfile = {
@@ -39,8 +31,10 @@ let _mockProfile: UserProfile = {
 let _mockBankDetails: UserBankDetails = {
   bankName: 'Chase Manhattan Bank',
   accountHolderName: 'Johnathan Silver',
+  accountNumber: '123456788821',
   accountNumberMasked: '• • • •   • • • •   8 8 2 1',
   accountNumberRaw: '123456788821',
+  ifscCode: 'CHASUS33XXX',
   ifscOrSwift: 'CHASUS33XXX',
   accountType: 'Checking Account',
   isActive: true,
@@ -53,6 +47,17 @@ export const getUserProfile = async (uid?: string): Promise<UserProfile> => {
   await delay(400);
   // When real backend: return API.get(`/users/${uid}/profile`)
   return { ..._mockProfile };
+};
+
+export const createUserProfile = async (uid: string, payload: any): Promise<UserProfile> => {
+  await delay();
+  _mockProfile = { ..._mockProfile, ...payload, uid };
+  return { ..._mockProfile };
+};
+
+export const userProfileExists = async (uid: string): Promise<boolean> => {
+  await delay(300);
+  return uid === _mockProfile.uid;
 };
 
 // ─── Update profile ───────────────────────────────────────────────────────────

@@ -12,6 +12,8 @@ import {
 import { ArrowLeft, Wallet, ShieldCheck, Landmark } from 'lucide-react-native';
 import { getLatestMetalPrices } from '../../services/pricingService';
 import { calculateCharges, calculateReceivable } from '../../services/tradeCalculatorService';
+import { walletService } from '../../services/walletService';
+import { bankService } from '../../services/bankService';
 
 const COLORS = {
   background: '#F9FAFB',
@@ -27,14 +29,34 @@ const COLORS = {
   border: '#E5E7EB',
 };
 
-export default function LiquidateAssetsScreen({ mode: propMode, onBack }: { mode?: 'GOLD' | 'SILVER', onBack?: () => void }) {
+export default function LiquidateAssetsScreen({ mode: propMode, onBack, onNavigate }: { mode?: 'GOLD' | 'SILVER', onBack?: () => void, onNavigate?: (screen: string, params?: any) => void }) {
   const initialMode = propMode || 'GOLD';
   const [mode, setMode] = useState<'GOLD' | 'SILVER'>(initialMode);
   const [amountStr, setAmountStr] = useState('0');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [balances, setBalances] = React.useState({ gold: 0, silver: 0 });
+  const [prices, setPrices] = React.useState<any>(null);
+  const [bankId, setBankId] = React.useState<string | null>(null);
 
-  // Hardcode dummy balance for the mockup representation
-  const availableBalance = mode === 'GOLD' ? 42850 : 12450;
-  const availableGrams = mode === 'GOLD' ? 5.77 : 1.24;
+  React.useEffect(() => {
+    // Listen to real-time wallet service changes
+    const unsubscribe = walletService.subscribe(setBalances);
+    
+    // Get live prices to calculate grams
+    const p = getLatestMetalPrices();
+    setPrices(p);
+
+    // Get linked bank silently (for mock purposes)
+    bankService.getLinkedAccount().then(acc => setBankId(acc.id));
+
+    return unsubscribe;
+  }, []);
+
+  const isGold = mode === 'GOLD';
+  
+  const availableBalance = isGold ? balances.gold : balances.silver;
+  const pricePerGram = isGold ? prices?.gold?.pricePerGram || 1 : prices?.silver?.pricePerGram || 1;
+  const availableGrams = (availableBalance / pricePerGram).toFixed(4);
 
   const handleSetMax = () => {
     setAmountStr(availableBalance.toString());
@@ -44,9 +66,26 @@ export default function LiquidateAssetsScreen({ mode: propMode, onBack }: { mode
   const charges = calculateCharges(amount, mode);
   const receivable = calculateReceivable(amount, charges);
 
-  const isGold = mode === 'GOLD';
   const themeAccent = isGold ? COLORS.goldDark : COLORS.silverBtn;
   const btnTextColor = isGold ? COLORS.white : COLORS.white;
+
+  const handleWithdraw = () => {
+    if (amount <= 0) return alert('Enter a valid amount');
+    if (amount > availableBalance) return alert('Insufficient balance');
+    if (!bankId) return alert('No bank account linked');
+
+    // Route to confirmation screen with payload
+    if (onNavigate) {
+      onNavigate('ConfirmWithdrawal', {
+        metalType: mode,
+        amount,
+        availableGrams,
+        charges,
+        receivable,
+        bankId
+      });
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -165,8 +204,14 @@ export default function LiquidateAssetsScreen({ mode: propMode, onBack }: { mode
         </View>
 
         {/* CTA BUTTON */}
-        <TouchableOpacity style={[styles.ctaBtn, { backgroundColor: themeAccent }]} activeOpacity={0.8}>
-          <Text style={[styles.ctaBtnText, { color: btnTextColor }]}>WITHDRAW NOW</Text>
+        <TouchableOpacity 
+          style={[styles.ctaBtn, { backgroundColor: themeAccent }]} 
+          activeOpacity={0.8}
+          onPress={handleWithdraw}
+        >
+          <Text style={[styles.ctaBtnText, { color: btnTextColor }]}>
+            WITHDRAW NOW
+          </Text>
         </TouchableOpacity>
 
         {/* TRANSFER NOTE */}

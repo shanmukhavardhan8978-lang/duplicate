@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,12 +12,14 @@ import {
   PanResponder,
   Animated,
   Image,
+  Easing,
 } from 'react-native';
 import {
   Menu,
   User,
   Wallet,
   Bell,
+  Sparkles,
   CircleMinus,
   CirclePlus,
   ShoppingCart,
@@ -36,6 +38,8 @@ import {
 } from 'lucide-react-native';
 import QuickActions from '../../components/common/QuickActions';
 import SupportSection from '../../components/common/SupportSection';
+import { walletService } from '../../services/walletService';
+import { getLatestMetalPrices } from '../../services/pricingService';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -117,7 +121,134 @@ const ARTICLES = [
 ];
 
 
-// ─── Header ───────────────────────────────────────────────────────────────────
+// ─── Header & Ticker ──────────────────────────────────────────────────────────
+const LiveRateTicker = ({ initialMetal = 'gold' }: { initialMetal?: 'gold' | 'silver' }) => {
+  const [activeMetal, setActiveMetal] = useState<'gold' | 'silver'>(initialMetal);
+  const [prices, setPrices] = useState<any>(null);
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const pulseAnim = useRef(new Animated.Value(0.4)).current;
+  const lastManualUpdate = useRef(Date.now());
+
+  // Pulse animation for live indicator
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1200, useNativeDriver: true, easing: Easing.inOut(Easing.ease) }),
+        Animated.timing(pulseAnim, { toValue: 0.4, duration: 1200, useNativeDriver: true, easing: Easing.inOut(Easing.ease) }),
+      ])
+    ).start();
+  }, []);
+
+  // Full Bidirectional Swipe Detection (Completely Independent)
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dx) > 5,
+      onPanResponderMove: (_, gestureState) => {
+        // Direct tracking
+        slideAnim.setValue(gestureState.dx * 0.4);
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (Math.abs(gestureState.dx) > 20) {
+          const nextMetal = activeMetal === 'gold' ? 'silver' : 'gold';
+          const direction = gestureState.dx > 0 ? 1 : -1;
+          handleManualChangeWithDirection(nextMetal, direction);
+        } else {
+          Animated.spring(slideAnim, {
+            toValue: 0,
+            useNativeDriver: true,
+            bounciness: 0,
+          }).start();
+        }
+      },
+    })
+  ).current;
+
+  useEffect(() => {
+    setPrices(getLatestMetalPrices());
+    
+    const priceInterval = setInterval(() => {
+      setPrices(getLatestMetalPrices());
+    }, 10000);
+
+    const autoRotateInterval = setInterval(() => {
+      // Independent rotation
+      if (Date.now() - lastManualUpdate.current < 12000) return;
+      const next = activeMetal === 'gold' ? 'silver' : 'gold';
+      handleManualChangeWithDirection(next, -1, true);
+    }, 10000);
+
+    return () => {
+      clearInterval(priceInterval);
+      clearInterval(autoRotateInterval);
+    };
+  }, [activeMetal]);
+
+  const handleManualChangeWithDirection = (targetMetal: 'gold' | 'silver', direction: number, isAuto = false) => {
+    if (targetMetal === activeMetal && !isAuto) return;
+    lastManualUpdate.current = Date.now();
+    
+    // Smooth, no-bounce, direction-aware animation (350ms)
+    const outTarget = direction * 60; 
+    
+    Animated.parallel([
+      Animated.timing(slideAnim, { 
+        toValue: outTarget, 
+        duration: 350, 
+        useNativeDriver: true, 
+        easing: Easing.inOut(Easing.ease) 
+      }),
+      Animated.timing(fadeAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+    ]).start(() => {
+      setActiveMetal(targetMetal);
+      slideAnim.setValue(-outTarget); 
+      Animated.parallel([
+        Animated.timing(slideAnim, { 
+          toValue: 0, 
+          duration: 350, 
+          useNativeDriver: true, 
+          easing: Easing.inOut(Easing.ease) 
+        }),
+        Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+      ]).start();
+    });
+  };
+
+  const isGold = activeMetal === 'gold';
+  const currentPrice = isGold ? prices?.gold?.pricePerGram : prices?.silver?.pricePerGram;
+  const pillBg = isGold ? '#FEFCE8' : '#F8FAFC';
+  const pillBorder = isGold ? '#FEF08A' : '#E2E8F0';
+  const priceColor = isGold ? '#854D0E' : '#1E293B';
+
+  return (
+    <View style={styles.tickerWrapper}>
+      <Animated.View 
+        {...panResponder.panHandlers}
+        style={[
+          styles.tickerPill, 
+          { 
+            opacity: fadeAnim,
+            transform: [{ translateX: slideAnim }],
+            backgroundColor: pillBg,
+            borderColor: pillBorder
+          }
+        ]}
+      >
+        <View style={styles.indicatorWrap}>
+          <Animated.View style={[styles.liveDot, { opacity: pulseAnim }]} />
+        </View>
+        <View style={styles.priceContainer}>
+          <Text style={[styles.tickerPrice, { color: priceColor }]} numberOfLines={1}>
+            ₹{currentPrice?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </Text>
+          <Text style={styles.tickerSuffix} numberOfLines={1}>/gm • live</Text>
+        </View>
+      </Animated.View>
+    </View>
+  );
+};
+
 const Header = ({ onNavigate }: { onNavigate?: (screen: string) => void }) => (
   <View style={styles.header}>
     <TouchableOpacity 
@@ -128,9 +259,9 @@ const Header = ({ onNavigate }: { onNavigate?: (screen: string) => void }) => (
         <User size={18} color={COLORS.textPrimary} strokeWidth={2} />
       </View>
     </TouchableOpacity>
+    
     <View style={styles.headerCenter}>
-      <View style={styles.liveDot} />
-      <Text style={styles.headerPrice}>₹16,336.58/gm</Text>
+      <LiveRateTicker />
     </View>
     <View style={styles.headerRight}>
       <TouchableOpacity style={styles.headerIconBtn}>
@@ -155,8 +286,22 @@ const Greeting = () => (
 );
 
 // ─── Balance Card ─────────────────────────────────────────────────────────────
-const BalanceCard = ({ onNavigate }: { onNavigate?: (screen: string, params?: any) => void }) => {
-  const [activeTab, setActiveTab] = useState<'gold' | 'silver'>('gold');
+const BalanceCard = ({ onNavigate, activeTab, onTabChange }: { 
+  onNavigate?: (screen: string, params?: any) => void, 
+  activeTab: 'gold' | 'silver',
+  onTabChange: (tab: 'gold' | 'silver') => void
+}) => {
+  const [balances, setBalances] = useState({ gold: 0, silver: 0 });
+
+  useEffect(() => {
+    const unsubscribe = walletService.subscribe(setBalances);
+    return unsubscribe;
+  }, []);
+
+  const currentBalance = balances[activeTab].toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 
   const handleStartSaving = () => {
     onNavigate?.(`BuyMetal_${activeTab.toUpperCase()}`, {
@@ -171,13 +316,13 @@ const BalanceCard = ({ onNavigate }: { onNavigate?: (screen: string, params?: an
       <View style={styles.tabRow}>
         <TouchableOpacity
           style={[styles.tab, activeTab === 'gold' && styles.tabActive]}
-          onPress={() => setActiveTab('gold')}
+          onPress={() => onTabChange('gold')}
         >
           <Text style={[styles.tabText, activeTab === 'gold' && styles.tabTextActive]}>Gold</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tab, activeTab === 'silver' && styles.tabActive]}
-          onPress={() => setActiveTab('silver')}
+          onPress={() => onTabChange('silver')}
         >
           <Text style={[styles.tabText, activeTab === 'silver' && styles.tabTextActive]}>Silver</Text>
         </TouchableOpacity>
@@ -190,7 +335,7 @@ const BalanceCard = ({ onNavigate }: { onNavigate?: (screen: string, params?: an
           <Text style={styles.badgeText}>+8.4%</Text>
         </View>
       </View>
-      <Text style={styles.balanceAmount}>₹42,850.20</Text>
+      <Text style={styles.balanceAmount}>₹{currentBalance}</Text>
 
       {/* Buttons */}
       <View style={styles.balanceBtnRow}>
@@ -421,6 +566,8 @@ const Recommended = () => (
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function GoldSavingsScreen({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+  const [activeTab, setActiveTab] = useState<'gold' | 'silver'>('gold');
+
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
@@ -432,7 +579,7 @@ export default function GoldSavingsScreen({ onNavigate }: { onNavigate?: (screen
       >
         <Greeting />
         <View style={styles.balanceSection}>
-          <BalanceCard onNavigate={onNavigate} />
+          <BalanceCard onNavigate={onNavigate} activeTab={activeTab} onTabChange={setActiveTab} />
         </View>
 
         {/* Quick Save Section */}
@@ -476,22 +623,80 @@ const styles = StyleSheet.create({
   },
   headerCenter: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    overflow: 'hidden',
+  },
+  tickerWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  miniTab: {
+    paddingHorizontal: 6,
+  },
+  miniText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#9CA3AF',
+    textTransform: 'uppercase',
+  },
+  miniDivider: {
+    width: 1,
+    height: 8,
+    backgroundColor: '#E5E7EB',
+  },
+  tickerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 14,
+    paddingRight: 14,
+    paddingVertical: 7,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+    flexWrap: 'nowrap',
+    minWidth: 160,
+  },
+  indicatorWrap: {
+    marginRight: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   liveDot: {
     width: 7,
     height: 7,
-    borderRadius: 4,
-    backgroundColor: '#E53935',
+    borderRadius: 3.5,
+    backgroundColor: '#EF4444', 
   },
-  headerPrice: {
-    fontSize: 13,
+  priceContainer: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flexWrap: 'nowrap',
+  },
+  tickerPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  tickerSuffix: {
+    fontSize: 11,
     fontWeight: '600',
-    color: COLORS.textPrimary,
-    letterSpacing: 0.1,
+    color: COLORS.textSecondary,
+    marginLeft: 4,
+    opacity: 0.6,
   },
   headerRight: {
     flexDirection: 'row',

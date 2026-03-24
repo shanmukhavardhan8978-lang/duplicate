@@ -21,7 +21,8 @@ import {
   Globe,
   ArrowRight,
 } from 'lucide-react-native';
-import { getUserBankDetails, updateUserBankDetails, UserBankDetails } from '../../services/userService';
+import { getUserBankDetails, updateUserBankDetails } from '../../services/userService';
+import { UserBankDetails } from '../../types/bank';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const C = {
@@ -121,7 +122,7 @@ export default function BankDetailsScreen({ onBack }: Props) {
       setDetails(data);
       setName(data.accountHolderName);
       setAccount(data.accountNumberRaw || '');
-      setIfsc(data.ifscOrSwift);
+      setIfsc(data.ifscOrSwift || '');
       setBank(data.bankName);
     } catch (e) {
       console.error('Failed to load bank details', e);

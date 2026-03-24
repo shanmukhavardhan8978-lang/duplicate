@@ -17,13 +17,9 @@ export interface PersonalDetails {
   maritalStatus: string;
 }
 
-export interface BankVerificationDetails {
-  accountHolderName: string;
-  accountNumber: string;
-  ifscOrSwift: string;
-  bankName: string;
-  isVerified: boolean;
-}
+import { UserBankDetails } from './bank';
+
+export { UserBankDetails };
 
 export interface KycReviewPayload {
   method: KycMethod;

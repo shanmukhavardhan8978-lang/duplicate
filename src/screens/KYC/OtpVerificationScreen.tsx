@@ -100,7 +100,7 @@ export default function OtpVerificationScreen({ onBack, onNavigate, route }: Pro
           {otp.map((digit, i) => (
             <TextInput
               key={i}
-              ref={ref => inputs.current[i] = ref}
+              ref={ref => { inputs.current[i] = ref; }}
               style={[styles.otpBox, digit !== '' && styles.otpBoxFilled]}
               keyboardType="number-pad"
               maxLength={1}

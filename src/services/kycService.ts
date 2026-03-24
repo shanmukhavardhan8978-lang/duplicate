@@ -1,4 +1,5 @@
-import { KycStatus, KycReviewPayload, PanVerificationResult, UserBankDetails } from '../types/kyc';
+import { KycStatus, KycReviewPayload, PanVerificationResult } from '../types/kyc';
+import { UserBankDetails } from '../types/bank';
 
 const delay = (ms = 1200) => new Promise(res => setTimeout(res, ms));
 

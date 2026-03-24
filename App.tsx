@@ -16,6 +16,9 @@ import ReviewPurchaseScreen from './src/screens/Trade/ReviewPurchaseScreen';
 import PaymentScreen from './src/screens/Payment/PaymentScreen';
 import PaymentSuccessScreen from './src/screens/Payment/PaymentSuccessScreen';
 import LiquidateAssetsScreen from './src/screens/Withdraw/LiquidateAssetsScreen';
+import ConfirmWithdrawalScreen from './src/screens/Withdraw/ConfirmWithdrawalScreen';
+import WithdrawalSuccessScreen from './src/screens/Withdraw/WithdrawalSuccessScreen';
+import WithdrawalFailedScreen from './src/screens/Withdraw/WithdrawalFailedScreen';
 import DailySaveScreen from './src/screens/Plans/DailySaveScreen';
 import WeeklySaveScreen from './src/screens/Plans/WeeklySaveScreen';
 import MonthlySaveScreen from './src/screens/Plans/MonthlySaveScreen';
@@ -61,7 +64,7 @@ const NO_NAVBAR_SCREENS = [
   'WealthCalculator', 'Profile', 'ChangePassword', 'UpdateProfile', 'BankDetails',
   'BuyMetal_GOLD', 'BuyMetal_SILVER',
   'ReviewPurchase', 'Payment', 'PaymentSuccess',
-  'LiquidateAssets', 'DailySave', 'WeeklySave', 'MonthlySave',
+  'LiquidateAssets', 'ConfirmWithdrawal', 'WithdrawalSuccess', 'WithdrawalFailed', 'DailySave', 'WeeklySave', 'MonthlySave',
   // KYC 
   'KycEntry', 'KycMethod', 'DigiLockerConsent', 'DigiLockerLoading', 
   'DigiLockerSuccess', 'DigiLockerFailure', 'MobileVerification', 
@@ -206,12 +209,14 @@ export default function App() {
       {activeTab === 'BankVerification' && <BankVerificationScreen onBack={() => navigate('SelfieCapture')} onNavigate={navigate} />}
       {activeTab === 'ReviewSubmit' && <ReviewSubmitScreen onBack={() => navigate('BankVerification')} onNavigate={navigate} />}
       {activeTab === 'KycSubmittedStatus' && <KycSubmittedStatusScreen onNavigate={navigate} />}
-      {/* Checkout Flow */}
+      {/* Checkout & Withdraw Flow */}
       {activeTab === 'ReviewPurchase' && <ReviewPurchaseScreen onBack={() => navigate('Home')} onNavigate={navigate} route={{ params: routeParams }} />}
       {activeTab === 'Payment' && <PaymentScreen onBack={() => navigate('ReviewPurchase', routeParams)} onNavigate={navigate} route={{ params: routeParams }} />}
       {activeTab === 'PaymentSuccess' && <PaymentSuccessScreen onNavigate={navigate} route={{ params: routeParams }} />}
-
-      {activeTab === 'LiquidateAssets' && <LiquidateAssetsScreen onBack={() => navigate('Home')} mode="GOLD" />}
+      {activeTab === 'LiquidateAssets' && <LiquidateAssetsScreen onBack={() => navigate('Home')} onNavigate={navigate} mode={routeParams?.mode} />}
+      {activeTab === 'ConfirmWithdrawal' && <ConfirmWithdrawalScreen onBack={() => navigate('LiquidateAssets')} onNavigate={navigate} route={{ params: routeParams }} />}
+      {activeTab === 'WithdrawalSuccess' && <WithdrawalSuccessScreen onNavigate={navigate} route={{ params: routeParams }} />}
+      {activeTab === 'WithdrawalFailed' && <WithdrawalFailedScreen onBack={() => navigate('LiquidateAssets')} onNavigate={navigate} route={{ params: routeParams }} />}
       {activeTab === 'DailySave' && <DailySaveScreen onBack={() => navigate('Home')} onNavigate={navigate} />}
       {activeTab === 'WeeklySave' && <WeeklySaveScreen onBack={() => navigate('Home')} onNavigate={navigate} />}
       {activeTab === 'MonthlySave' && <MonthlySaveScreen onBack={() => navigate('Home')} onNavigate={navigate} />}

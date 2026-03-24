@@ -206,3 +206,18 @@ export const updateUserPassword = async (
   await updatePassword(user, newPassword);
 };
 
+// ─── OTP / Phone Auth (Mock) ───────────────────────────────────────────────
+export const sendOtpToPhone = async (phoneNumber: string): Promise<{ verificationId: string }> => {
+  await delay(1000);
+  console.log(`[Mock] OTP sent to ${phoneNumber}: 123456`);
+  return { verificationId: 'mock-verification-id' };
+};
+
+export const verifyOtpCode = async (verificationId: string, code: string): Promise<AuthUser> => {
+  await delay(1200);
+  if (code !== '123456') throw new Error('Invalid verification code.');
+  _demoSignedIn = true;
+  _demoAuthCallback?.(DEMO_USER);
+  return DEMO_USER;
+};
+

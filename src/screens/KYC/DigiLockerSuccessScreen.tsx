@@ -22,6 +22,7 @@ const C = {
   green: '#10B981',
   greenLight: '#D1FAE5',
   border: '#EAECF0',
+  muted: '#9CA3AF',
 };
 
 interface Props {
